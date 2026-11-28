@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--bg:#F4F8F6;--surface:#FFFFFF;--neutral:#EDF3F0;--text:#1E2B27;--text2:#5A6B65;--muted:#8A9893;--border:rgba(30,43,39,0.12);--border-strong:rgba(30,43,39,0.28);--danger:#C24141;--mint-bg:#E1F5EE;--mint-text:#085041;--mint:#1D9E75;--grid:#E1E8E4;--radius:8px}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--surface:#1A2220;--neutral:#222C29;--text:#EAF1EE;--text2:#B3C2BC;--muted:#7E8D88;--border:rgba(255,255,255,0.10);--border-strong:rgba(255,255,255,0.25);--danger:#F08080;--mint-bg:#0E3A2E;--mint-text:#9FE1CB;--grid:#2A3431}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-size:22px;font-weight:500;margin:0 0 1rem;display:flex;align-items:center;gap:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+input{height:36px;padding:0 10px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--text);font:inherit;font-size:14px;width:100%}
+input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 2px var(--mint-bg)}
+button{height:36px;padding:0 12px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;color:var(--text);font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+button:hover{background:var(--neutral)}
+.ht-card{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+.ht-lbl{font-size:13px;color:var(--text2);display:block;margin-bottom:4px}
+.ht-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.ht-metric{background:var(--neutral);border-radius:var(--radius);padding:12px 14px}
+.ht-seg button{border-radius:0;border-right:none}.ht-seg button:first-child{border-radius:var(--radius) 0 0 var(--radius)}.ht-seg button:last-child{border-radius:0 var(--radius) var(--radius) 0;border-right:0.5px solid var(--border-strong)}
+.ht-seg button.on,.mood-b.on{background:var(--mint-bg);color:var(--mint-text);border-color:var(--mint)}
+.mood-b{width:44px;height:40px;padding:0;font-size:22px}
+.ht-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:0.5px solid var(--border);font-size:14px}
+.ht-err{font-size:13px;color:var(--danger);min-height:18px}
+.primary{background:var(--mint-bg);color:var(--mint-text);border-color:var(--mint)}
+.streak{background:var(--mint-bg);color:var(--mint-text);font-size:13px;padding:4px 12px;border-radius:var(--radius)}
+summary{font-size:13px;color:var(--text2);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><i class="ti ti-leaf" style="color:var(--mint)" aria-hidden="true"></i>Health tracker</h1>
+<h2 class="sr-only">Personal health tracker with goal rings, daily, weekly, and monthly views, charts, and an entry log.</h2>
+
+<div class="ht-card">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+<span style="font-weight:500">Today, <span id="todayLbl"></span></span>
+<span id="streak" class="streak"></span>
+</div>
+<div id="rings" class="ht-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+<details style="margin-top:12px"><summary>Daily goals</summary>
+<div class="ht-grid" style="margin-top:10px">
+<label><span class="ht-lbl">Water (glasses)</span><input type="number" id="gWater" min="1" step="1"></label>
+<label><span class="ht-lbl">Sleep (hours)</span><input type="number" id="gSleep" min="1" step="0.5"></label>
+<label><span class="ht-lbl">Steps</span><input type="number" id="gSteps" min="100" step="500"></label>
+</div></details>
+</div>
+
+<div class="ht-card" id="formCard">
+<div style="font-weight:500;margin-bottom:10px" id="formTitle">Log an entry</div>
+<div class="ht-grid">
+<label><span class="ht-lbl">Date</span><input type="date" id="fDate"></label>
+<label><span class="ht-lbl">Water (glasses)</span><input type="number" id="fWater" min="0" step="1" placeholder="8"></label>
+<label><span class="ht-lbl">Sleep (hours)</span><input type="number" id="fSleep" min="0" max="24" step="0.5" placeholder="7.5"></label>
+<label><span class="ht-lbl">Steps</span><input type="number" id="fSteps" min="0" step="1" placeholder="8500"></label>
+<label><span class="ht-lbl">Workout type</span><input type="text" id="fType" placeholder="Yoga"></label>
+<label><span class="ht-lbl">Workout minutes</span><input type="number" id="fMin" min="0" step="1" placeholder="30"></label>
+</div>
+<span class="ht-lbl" style="margin-top:12px">Mood</span>
+<div id="moodPick" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+<label style="display:block;margin-top:12px"><span class="ht-lbl">Note (optional)</span><input type="text" id="fNote" placeholder="Felt rested after an early night"></label>
+<div class="ht-err" id="fErr"></div>
+<div style="display:flex;gap:8px">
+<button id="saveBtn" class="primary"><i class="ti ti-check" aria-hidden="true"></i> Save entry</button>
+<button id="cancelBtn" style="display:none">Cancel edit</button>
+</div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:1.25rem 0 0.75rem">
+<div class="ht-seg" style="display:flex" id="viewSeg">
+<button data-v="day">Daily</button><button data-v="week">Weekly</button><button data-v="month">Monthly</button>
+</div>
+<div style="display:flex;align-items:center;gap:8px">
+<button id="prevBtn" aria-label="Previous period"><i class="ti ti-chevron-left"></i></button>
+<span id="periodLbl" style="font-size:14px;min-width:150px;text-align:center"></span>
+<button id="nextBtn" aria-label="Next period"><i class="ti ti-chevron-right"></i></button>
+</div>
+</div>
+<div class="ht-grid" id="stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"></div>
+
+<div style="margin-top:1.25rem;font-size:13px;color:var(--text2)">Sleep (hours)</div>
+<div style="position:relative;height:220px"><canvas id="sleepChart" role="img" aria-label="Line chart of sleep hours per day in the selected period">Sleep hours per day.</canvas></div>
+<div style="margin-top:1rem;display:flex;gap:16px;font-size:13px;color:var(--text2);flex-wrap:wrap">
+<span>Steps per day</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#1D9E75"></span>Goal met</span>
+<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#85B7EB"></span>Below goal</span>
+</div>
+<div style="position:relative;height:220px"><canvas id="stepsChart" role="img" aria-label="Bar chart of steps per day in the selected period">Steps per day.</canvas></div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.25rem">
+<span style="font-weight:500">Entries in this period</span>
+<button id="clearBtn" style="font-size:13px">Clear all data</button>
+</div>
+<div id="list" style="margin-top:6px"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MOODS=['ti-mood-cry','ti-mood-sad','ti-mood-empty','ti-mood-smile','ti-mood-happy'];
+const MOODN=['Awful','Low','Okay','Good','Great'];
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return fmt(d)};
+const TODAY=fmt(new Date());
+const nice=(s,o)=>parse(s).toLocaleDateString(undefined,o||{weekday:'short',month:'short',day:'numeric'});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={entries:{},goals:{water:8,sleep:7,steps:8000}};
+try{const r=localStorage.getItem('healthTracker');if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem('healthTracker',JSON.stringify(S))}catch(e){}};
+let view='day',anchor=TODAY,editing=null,mood=4,pendingDel=null,cS,cB;
+const $=id=>document.getElementById(id);
+const met=e=>e&&e.water>=S.goals.water&&e.sleep>=S.goals.sleep&&e.steps>=S.goals.steps;
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function ring(label,val,goal,unit,color,icon){const p=Math.min(val/goal,1),r=34,c=2*Math.PI*r;
+return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label="${label} ${val} of ${goal}"><circle cx="44" cy="44" r="${r}" fill="none" stroke="var(--neutral)" stroke-width="8"/><circle cx="44" cy="44" r="${r}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-p)}" transform="rotate(-90 44 44)"/><text x="44" y="49" text-anchor="middle" style="font-size:15px;font-weight:500;fill:var(--text)">${Math.round(p*100)}%</text></svg><span style="font-size:13px;color:var(--text2)"><i class="ti ${icon}" aria-hidden="true"></i> ${label}</span><span style="font-size:13px">${val.toLocaleString()} / ${goal.toLocaleString()} ${unit}</span></div>`}
+
+function renderTop(){const e=S.entries[TODAY]||{water:0,sleep:0,steps:0};
+$('todayLbl').textContent=nice(TODAY,{weekday:'long',month:'long',day:'numeric'});
+$('rings').innerHTML=ring('Water',e.water,S.goals.water,'glasses','#378ADD','ti-droplet')+ring('Sleep',e.sleep,S.goals.sleep,'h','#7FB8A8','ti-moon')+ring('Steps',e.steps,S.goals.steps,'','#1D9E75','ti-walk');
+let d=met(S.entries[TODAY])?TODAY:add(TODAY,-1),n=0;while(met(S.entries[d])){n++;d=add(d,-1)}
+$('streak').innerHTML=`<i class="ti ti-flame" aria-hidden="true"></i> ${n}-day streak hitting all goals`;
+$('gWater').value=S.goals.water;$('gSleep').value=S.goals.sleep;$('gSteps').value=S.goals.steps}
+
+function period(){if(view==='day')return{stat:[anchor,anchor],chart:[add(anchor,-6),anchor],label:nice(anchor)};
+if(view==='week'){const d=parse(anchor),off=(d.getDay()+6)%7,s=add(anchor,-off),e=add(s,6);return{stat:[s,e],chart:[s,e],label:nice(s,{month:'short',day:'numeric'})+' – '+nice(e,{month:'short',day:'numeric'})}}
+const d=parse(anchor),s=fmt(new Date(d.getFullYear(),d.getMonth(),1)),e=fmt(new Date(d.getFullYear(),d.getMonth()+1,0));
+return{stat:[s,e],chart:[s,e],label:d.toLocaleDateString(undefined,{month:'long',year:'numeric'})}}
+const days=(a,b)=>{const o=[];for(let d=a;d<=b;d=add(d,1))o.push(d);return o};
+
+function renderView(){const P=period();$('periodLbl').textContent=P.label;
+document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+const ents=days(...P.stat).map(d=>[d,S.entries[d]]).filter(x=>x[1]);const n=ents.length;
+const avg=k=>n?ents.reduce((a,x)=>a+x[1][k],0)/n:0;const tot=ents.reduce((a,x)=>a+(x[1].min||0),0);
+const m=(l,v,sub)=>`<div class="ht-metric"><div style="font-size:13px;color:var(--text2)">${l}</div><div style="font-size:22px;font-weight:500">${v}</div><div style="font-size:12px;color:var(--muted)">${sub}</div></div>`;
+const lab=view==='day'?'':'avg ';
+$('stats').innerHTML=m('Water',n?avg('water').toFixed(1):'–',lab+'glasses')+m('Sleep',n?avg('sleep').toFixed(1):'–',lab+'hours')+m('Steps',n?Math.round(avg('steps')).toLocaleString():'–',lab+'per day')+m('Workout',tot.toLocaleString(),'total minutes')+m('Days logged',n,view==='day'?'this day':'in period');
+const cd=days(...P.chart),labels=cd.map(d=>view==='month'?String(parse(d).getDate()):nice(d,{weekday:'short',day:'numeric'}));
+const sl=cd.map(d=>S.entries[d]?S.entries[d].sleep:null),st=cd.map(d=>S.entries[d]?S.entries[d].steps:0);
+const mut=cssv('--muted'),grid=cssv('--grid');
+const sc={x:{grid:{display:false},ticks:{color:mut,autoSkip:true,maxRotation:0}},y:{grid:{color:grid},ticks:{color:mut},beginAtZero:true}};
+if(cS)cS.destroy();if(cB)cB.destroy();
+cS=new Chart($('sleepChart'),{type:'line',data:{labels,datasets:[{data:sl,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.1)',fill:true,borderWidth:2,tension:0.35,spanGaps:true,pointRadius:3,pointBackgroundColor:'#378ADD'},{data:cd.map(()=>S.goals.sleep),borderColor:'#9FE1CB',borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.datasetIndex?'Goal '+c.raw+' h':(c.raw==null?'No entry':c.raw+' h')}}},scales:{...sc,y:{...sc.y,suggestedMax:10}}}});
+cB=new Chart($('stepsChart'),{type:'bar',data:{labels,datasets:[{data:st,backgroundColor:st.map(v=>v>=S.goals.steps?'#1D9E75':'#85B7EB'),borderRadius:4,maxBarThickness:24}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toLocaleString()+' steps'}}},scales:sc}});
+const L=ents.slice().reverse();
+$('list').innerHTML=L.length?L.map(([d,e])=>`<div class="ht-row"><i class="ti ${MOODS[e.mood-1]}" style="font-size:24px;color:#1D9E75" aria-label="Mood ${MOODN[e.mood-1]}"></i><div style="flex:1;min-width:0"><div style="font-weight:500">${nice(d)}${met(e)?' <i class="ti ti-circle-check" style="color:#1D9E75" aria-label="All goals met"></i>':''}</div><div style="font-size:13px;color:var(--text2)">${e.water} glasses · ${e.sleep} h sleep · ${e.steps.toLocaleString()} steps${e.min?` · ${esc(e.type||'Workout')} ${e.min} min`:''}</div>${e.note?`<div style="font-size:13px;color:var(--muted)">${esc(e.note)}</div>`:''}</div><button aria-label="Edit entry" onclick="editE('${d}')"><i class="ti ti-edit"></i></button><button aria-label="Delete entry" onclick="delE('${d}')" style="${pendingDel===d?'color:var(--danger);border-color:var(--danger)':''}">${pendingDel===d?'Confirm':'<i class="ti ti-trash"></i>'}</button></div>`).join(''):`<div style="font-size:14px;color:var(--text2);padding:10px 0;border-top:0.5px solid var(--border)">No entries in this period. Log one above.</div>`}
+
+function renderMood(){$('moodPick').innerHTML=MOODS.map((m,i)=>`<button class="mood-b${mood===i+1?' on':''}" aria-label="${i+1} ${MOODN[i]}" title="${i+1} · ${MOODN[i]}" onclick="setMood(${i+1})"><i class="ti ${m}"></i></button>`).join('')}
+window.setMood=v=>{mood=v;renderMood()};
+function resetForm(){editing=null;$('fDate').value=TODAY;['fWater','fSleep','fSteps','fType','fMin','fNote'].forEach(i=>$(i).value='');mood=4;renderMood();$('formTitle').textContent='Log an entry';$('cancelBtn').style.display='none';$('fErr').textContent=''}
+window.editE=d=>{const e=S.entries[d];editing=d;$('fDate').value=d;$('fWater').value=e.water;$('fSleep').value=e.sleep;$('fSteps').value=e.steps;$('fType').value=e.type||'';$('fMin').value=e.min||'';$('fNote').value=e.note||'';mood=e.mood;renderMood();$('formTitle').textContent='Edit entry for '+nice(d);$('cancelBtn').style.display='';$('formCard').scrollIntoView({behavior:'smooth'})};
+window.delE=d=>{if(pendingDel===d){delete S.entries[d];pendingDel=null;if(editing===d)resetForm();save();all()}else{pendingDel=d;renderView();setTimeout(()=>{if(pendingDel===d){pendingDel=null;renderView()}},4000)}};
+$('saveBtn').onclick=()=>{const d=$('fDate').value,w=$('fWater').value,s=$('fSleep').value,st=$('fSteps').value,mn=$('fMin').value;
+let err='';if(!d)err='Pick a date.';else if(w===''||+w<0)err='Enter water glasses (0 or more).';else if(s===''||+s<0||+s>24)err='Enter sleep between 0 and 24 hours.';else if(st===''||+st<0)err='Enter steps (0 or more).';else if(mn!==''&&+mn<0)err='Workout minutes can’t be negative.';
+else if(!editing&&S.entries[d])err='There’s already an entry for that date. Edit it from the list below.';
+else if(editing&&d!==editing&&S.entries[d])err='Another entry already uses that date.';
+if(err){$('fErr').textContent=err;return}
+if(editing&&editing!==d)delete S.entries[editing];
+S.entries[d]={water:Math.round(+w),sleep:Math.round(+s*10)/10,steps:Math.round(+st),type:$('fType').value.trim(),min:mn===''?0:Math.round(+mn),mood,note:$('fNote').value.trim()};
+save();anchor=d;resetForm();all()};
+document.querySelectorAll('#formCard input').forEach(i=>i.addEventListener('input',()=>$('fErr').textContent=''));
+$('cancelBtn').onclick=resetForm;
+['gWater','gSleep','gSteps'].forEach((id,i)=>$(id).addEventListener('change',e=>{const v=+e.target.value;if(v>0){S.goals[['water','sleep','steps'][i]]=v;save();all()}}));
+document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>{view=b.dataset.v;renderView()});
+const step=dir=>{if(view==='day')anchor=add(anchor,dir);else if(view==='week')anchor=add(anchor,7*dir);else{const d=parse(anchor);anchor=fmt(new Date(d.getFullYear(),d.getMonth()+dir,1))}renderView()};
+$('prevBtn').onclick=()=>step(-1);$('nextBtn').onclick=()=>step(1);
+let clr=false;$('clearBtn').onclick=()=>{if(!clr){clr=true;$('clearBtn').textContent='Confirm clear';$('clearBtn').style.color='var(--danger)';setTimeout(()=>{clr=false;$('clearBtn').textContent='Clear all data';$('clearBtn').style.color=''},4000)}else{S.entries={};clr=false;$('clearBtn').textContent='Clear all data';$('clearBtn').style.color='';save();resetForm();all()}};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>renderView());
+function all(){renderTop();renderView()}
+resetForm();all();
+</script>
+</body>
+</html>
